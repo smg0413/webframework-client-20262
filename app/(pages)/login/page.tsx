@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { login } from "@/lib/api/user-account";
 import { useAuthStore } from "@/providers/auth-store-providers";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { SubmitEvent, useState } from "react";
 
 type  LoginResponse = {
@@ -17,6 +18,7 @@ type  LoginResponse = {
 
 export default function LoginPage() {
     const queryClient = useQueryClient()
+    const router = useRouter()
 
     const [ isSubmitting, setIsSubmitting ] = useState(false)
     const [ errorMessage, setErrorMessage ] = useState("")
@@ -49,6 +51,8 @@ export default function LoginPage() {
             setAccessToken(data.accessToken, data.expiresIn)
 
             form.reset()
+
+            router.push('/chat')
 
         } catch {
             setErrorMessage("알 수 없는 에러가 발생했습니다.")
