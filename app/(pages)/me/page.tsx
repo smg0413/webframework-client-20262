@@ -1,5 +1,6 @@
 "use client"
 
+import AvatarProfile from "@/components/chat/AvatarProfile"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -87,10 +88,7 @@ export default function MePage() {
 
             <div className="space-y-2 rounded-lg border p-4 flex gap-6">
                 <div>
-                    <Avatar className="size-24">
-                        <AvatarImage src={me.data.avatar?.src} />
-                        <AvatarFallback>CN</AvatarFallback>
-                    </Avatar>
+                    <AvatarProfile avatar={me.data.avatar} nickname={me.data.nickname} classname="size-24" />
                 </div>
                 <div>
                     <p>회원ID : { me.data.id }</p>
@@ -111,10 +109,7 @@ export default function MePage() {
                 {
                     avatars.data && avatars.data.map((avatarImage, i) => (
                         <div key={i} onClick={() => avatarMutation.mutate(avatarImage.id)}>
-                        <Avatar className="size-24">
-                            <AvatarImage src={avatarImage.src} />
-                            <AvatarFallback>CN</AvatarFallback>
-                        </Avatar>
+                            <AvatarProfile avatar={avatarImage} classname="size-24" />
                         </div>
                     ))
                 }

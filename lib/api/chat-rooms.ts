@@ -1,5 +1,13 @@
-import { ChatRoomCreateRequest, ChatRoomCreateResponse, ChatRoomJoinRequest, ChatRoomResponse } from "@/types/chat";
+import { ChatResponse, ChatRoomCreateRequest, ChatRoomCreateResponse, ChatRoomJoinRequest, ChatRoomResponse } from "@/types/chat";
 import apiFetch from "./http";
+
+export async function getChatMessages( accessToken: string, roomId: number, signal?: AbortSignal ): Promise<ChatResponse[]> {
+    const response = await apiFetch(`/chat-rooms/${roomId}/messages`, {
+        accessToken, signal
+    })
+    return response.json()
+}
+
 
 export async function getChatRooms( accessToken: string, signal?: AbortSignal ): Promise<ChatRoomResponse[]> {
     const response = await apiFetch("/chat-rooms", {

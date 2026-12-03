@@ -1,6 +1,9 @@
 import { ChatResponse } from "@/types/chat"
 import { formatTime } from "@/lib/formatTime"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import AvatarProfile from "./AvatarProfile"
+
+
 
 type ChatMessageProps = {
     message: ChatResponse
@@ -21,10 +24,7 @@ export function ChatMessage({ message, isMine }: ChatMessageProps) {
 
     return (
         <div className="flex">
-            <Avatar className="size-20 shrink-0" style={{ backgroundColor: message.avatar?.bgColor }}>
-                <AvatarImage src={message.avatar?.src} />
-                <AvatarFallback>{message.nickname.slice(0, 1)}</AvatarFallback>
-            </Avatar>
+            <AvatarProfile avatar={message.avatar} nickname={message.nickname} />
             <div className="min-w-0 pl-4">
                 <div className="text-sm"> {message.nickname} </div>
                 <div className="flex">
