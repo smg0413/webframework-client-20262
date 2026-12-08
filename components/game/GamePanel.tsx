@@ -22,7 +22,9 @@ export default function GamePanel({ roomId, myId, accessToken, game }: Props) {
             queryClient.invalidateQueries({
                 queryKey: ["game", myId, roomId]    // 게임 시작 성공했다. 게임 상태를 다시 조회한다.
             })
-      
+        },
+            onError: (error) => {
+            alert("게임 시작 실패 : " + error.message)
         }
     })
 
@@ -33,6 +35,9 @@ export default function GamePanel({ roomId, myId, accessToken, game }: Props) {
             <div>
                 <p className="text-lg font-bold"> {game.winnerNickname}님이 정답을 맞혔습니다! </p>
                 <p> 정답 : {game.word} </p>
+                <Button className="mt-2" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+                    {mutation.isPending ? "시작 중.." : "다음 문제 시작"}
+                </Button>
             </div>
         )
     }
@@ -57,6 +62,10 @@ export default function GamePanel({ roomId, myId, accessToken, game }: Props) {
                     </>
                 )
             }
+
+            <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+                        {mutation.isPending ? "시작 중.." : "다음 문제 시작"}
+                    </Button>
         </div>
     )
 
