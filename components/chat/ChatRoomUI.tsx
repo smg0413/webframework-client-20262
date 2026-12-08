@@ -7,9 +7,12 @@ import { ChatMessage } from "./chatMessage"
 import { Input } from "../ui/input"
 import { Button } from "../ui/button"
 import { useQuery } from "@tanstack/react-query"
-import { sign } from "crypto"
-import { Signal } from "lucide-react"
 import { getChatMessages } from "@/lib/api/chat-rooms"
+import { DrawLine } from "@/lib/canvas"
+import { DrawingEvent, GameEvent } from "@/types/game"
+import DrawingBoard from "../game/DrawingBoard"
+import { getGame } from "@/lib/api/game"
+import GamePanel from "../game/GamePanel"
 
 type Props = {
     room: ChatRoomResponse
@@ -26,6 +29,8 @@ export default function ChatRoomUI({ room, myId, accessToken }: Props) {
     const [ recivedMessages, setReceivedMessages ] = useState<ChatResponse[]>([])
     const [ content, setContent ] = useState("")
 
+    const [ lines, setLines ] = useState<DrawLine[]>([])
+
     const history = useQuery({
         queryKey: ["chat-messages", myId, room.id],
         queryFn: ({ signal }) => getChatMessages(accessToken, room.id, signal),
@@ -33,7 +38,17 @@ export default function ChatRoomUI({ room, myId, accessToken }: Props) {
         retry: false
     })
 
+    const game = useQuery({
+        queryKey: ["game", myId, room.id],
+        queryFn: ({ signal }) => getGame(accessToken, room.id, signal),
+        retry: false
+    })
+
     const { refetch: loadHistory } = history
+    const { refetch: loadGame } = game
+    // const loadGame = game.refetch
+
+    const canDraw = game.isSuccess && game.data.playing && game.data.drawerId === myId
 
     useEffect(() => {
         const client = new Client({
@@ -53,14 +68,36 @@ export default function ChatRoomUI({ room, myId, accessToken }: Props) {
                     }
                 )
 
+                client.subscribe(`/topic/chat/rooms/${room.id}/drawing`, (frame) => {
+                    if (clientRef.current !==client) return
+
+                    const event: DrawingEvent = JSON.parse(frame.body)
+
+                    if (event.type === "DRAW") {
+                        setLines(pre => [...pre , event.line])
+                    } else if (event.type === "CLEAR") {
+                        setLines([])
+                    }
+                })
+
+                 client.subscribe(`/topic/chat/rooms/${room.id}/game`, (frame) => {
+                    if (clientRef.current !==client) return
+
+                    const event: GameEvent = JSON.parse(frame.body)
+
+                    if (event.type === "STARTED" || event.type === "FINISHED") {
+                        loadGame()
+                    } 
+                })
+
                 //  구독 요청을 보낸 뒤 최근 메세지 조회
                 loadHistory()
             },
             onStompError: (frame) => {
-                console.error(frame.headers["message"], frame.body)
+               // console.error(frame.headers["message"], frame.body)
             },
             onWebSocketClose: (event) => {
-                console.error('websocket 오류', event)
+               // console.error('websocket 오류', event)
             },
         })
 
@@ -72,7 +109,7 @@ export default function ChatRoomUI({ room, myId, accessToken }: Props) {
             clientRef.current = null
             void client.deactivate()    
         }
-    }, [ room.id, accessToken, loadHistory ])
+    }, [ room.id, accessToken, loadHistory, loadGame ])
 
     const messagesById = new Map<number, ChatResponse>()
 
@@ -100,7 +137,6 @@ export default function ChatRoomUI({ room, myId, accessToken }: Props) {
         if (!message) return
 
         if (!client?.connected) {
-            alert("채팅 서버 연결이 되지 않았습니다.")
             return
         }
 
@@ -116,10 +152,49 @@ export default function ChatRoomUI({ room, myId, accessToken }: Props) {
         setContent("")
     }
 
+  // 선 하나 보내기
+    function sendLine(line: DrawLine) {
+        const client = clientRef.current
+
+        if (!client?.connected || !canDraw) {
+            return
+        }
+
+        client.publish({                                          
+            destination: `/app/chat/rooms/${room.id}/draw`,       
+            headers: {
+                "content-type": "application/json",
+            },
+            body: JSON.stringify(line)                            
+        })
+    }
+
+    // 그림 전체 지우기
+    function clearLine() {                                        
+        const client = clientRef.current
+        if (!client?.connected || !canDraw) {
+            return
+        }
+
+        client.publish({                                          
+            destination: `/app/chat/rooms/${room.id}/clear`,      
+            headers: {
+                "content-type": "application/json",
+            },
+            body: "{}"
+        })
+    }
+
+
 
     return (
         <div className="space-y-4">
             <h1 className="text-2xl font-bold"> {room.name} </h1>
+            
+            {game.isSuccess && <GamePanel roomId={room.id} myId={myId} accessToken={accessToken} game={game.data}></GamePanel>}
+            <DrawingBoard lines={lines} onDraw={sendLine} onClear={clearLine} canDraw={canDraw}>
+
+            </DrawingBoard>
 
             <div ref={messageListRef} className="h-[600px] space-y-2 overflow-y-auto rounded-lg border bg-blue-100 p-4">
                 {
@@ -141,6 +216,7 @@ export default function ChatRoomUI({ room, myId, accessToken }: Props) {
             </form>
 
         </div>
+        
     )
 
 }
